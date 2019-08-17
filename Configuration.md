@@ -3,9 +3,9 @@ Kuhnuri environment is configured with `config.ts`
 ```js
 {
   // AWS region for the environment
-  region: process.env.CDK_DEFAULT_REGION,
+  region: "us-east-1",
   // AWS account that will the environment will run under
-  account: process.env.CDK_DEFAULT_ACCOUNT,
+  account: "AKIAXXXXXXXXXXXXXXXX",
   // List of transtypes and workers that implement them
   transtypes: {
     html2pdf: ["html2pdf", "weasyprint"]
