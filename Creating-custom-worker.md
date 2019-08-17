@@ -3,6 +3,8 @@ A custom worker for Kuhnuri is a Docker image that follows the convention:
 * Environment variable `input` defines the source file URL. The worker is expected to download the resource for processing.
 * Environment variable `output` defines the result file URL. The worker is expected to upload the results of the process to this resource.
 
+## Example
+
 The [go-worker](https://github.com/kuhnuri/go-worker) Go package contains utilities to reduce the amount of custom code that needs to be developed for custom workers. An example Docker image:
 
 ```Dockerfile
@@ -19,7 +21,7 @@ COPY --from=builder /go/src/example .
 ENTRYPOINT ["./example"]
 ```
 
-Example `main.go`:
+Example `main.go` that lists files in the source resource:
 
 ```go
 package main
@@ -36,6 +38,11 @@ import (
 )
 
 func main() {
+  tmp, err := ioutil.TempDir("", "tmp")
+  if err != nil {
+    log.Fatalf("Failed to create temporary directory: %v", err)
+  }
+  
   src, err := url.Parse(os.Getenv("input"))
   if err != nil {
     log.Fatalf("Failed to parse input argument: %v", err)
@@ -44,15 +51,7 @@ func main() {
     log.Fatalf("Failed to download %s: %v", src, err)
   }
 
-  tmp, err := ioutil.TempDir("", "tmp")
-  if err != nil {
-    log.Fatalf("Failed to create temporary directory: %v", err)
-  }
-  out, err := ioutil.TempDir("", "out")
-  if err != nil {
-    log.Fatalf("Failed to create temporary directory: %v", err)
-  }
-  if err := convert(tmp, out); err != nil {
+  if err := convert(tmp); err != nil {
     log.Fatalf("Failed to convert %s: %v", tmp, err)
   }
 
@@ -65,23 +64,9 @@ func main() {
   }
 }
 
-func convert(dir string, out string) error {
-  formats := map[string]string{
-    ".png": ".jpg",
-  }
+func convert(dir string) error {
   filepath.Walk(dir, func(src string, info os.FileInfo, err error) error {
-    if to, ok := formats[filepath.Ext(src)]; ok {
-      dst := kuhnuri.WithExt(src, to)
-      fmt.Printf("INFO: Convert %s %s\n", src, dst)
-
-      cmd := exec.Command("convert", src, dst)
-      cmd.Stdout = os.Stdout
-      cmd.Stderr = os.Stderr
-
-      if err := cmd.Run(); err != nil {
-        return fmt.Errorf("ERROR: Failed to convert: %v", err)
-      }
-    }
+    fmt.Printf("INFO: %s\n", src)
     return nil
   })
   return nil
