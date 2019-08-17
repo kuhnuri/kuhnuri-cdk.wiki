@@ -35,23 +35,13 @@ import (
   "path/filepath"
 )
 
-type Args struct {
-  src *url.URL
-  dst *url.URL
-  tmp string
-  out string
-}
-
-func readArgs() *Args {
-  input := os.Getenv("input")
-  output := os.Getenv("output")
-  src, err := url.Parse(input)
+func main() {
+  src, err := url.Parse(os.Getenv("input"))
   if err != nil {
-    log.Fatalf("Failed to parse input argument %s: %v", input, err)
+    log.Fatalf("Failed to parse input argument: %v", err)
   }
-  dst, err := url.Parse(output)
-  if err != nil {
-    log.Fatalf("Failed to parse output argument %s: %v", output, err)
+  if _, err := kuhnuri.DownloadFile(src, tmp); err != nil {
+    log.Fatalf("Failed to download %s: %v", src, err)
   }
 
   tmp, err := ioutil.TempDir("", "tmp")
@@ -62,10 +52,20 @@ func readArgs() *Args {
   if err != nil {
     log.Fatalf("Failed to create temporary directory: %v", err)
   }
-  return &Args{src, dst, tmp, out}
+  if err := convert(tmp, out); err != nil {
+    log.Fatalf("Failed to convert %s: %v", tmp, err)
+  }
+
+  dst, err := url.Parse(os.Getenv("output"))
+  if err != nil {
+    log.Fatalf("Failed to parse output argument: %v", err)
+  }
+  if err := kuhnuri.UploadFile(tmp, dst); err != nil {
+    log.Fatalf("Failed to upload %s: %v", dst, err)
+  }
 }
 
-func convert(dir string) error {
+func convert(dir string, out string) error {
   formats := map[string]string{
     ".png": ".jpg",
   }
@@ -85,18 +85,5 @@ func convert(dir string) error {
     return nil
   })
   return nil
-}
-
-func main() {
-  args := readArgs()
-  if _, err := kuhnuri.DownloadFile(args.src, args.tmp); err != nil {
-    log.Fatalf("Failed to download %s: %v", args.src, err)
-  }
-  if err := convert(args.tmp); err != nil {
-    log.Fatalf("Failed to convert %s: %v", args.tmp, err)
-  }
-  if err := kuhnuri.UploadFile(args.tmp, args.dst); err != nil {
-    log.Fatalf("Failed to upload %s: %v", args.dst, err)
-  }
 }
 ```
